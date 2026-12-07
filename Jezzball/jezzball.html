@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JezzBall Clone</title>
+    <!--
+        JezzBall : jeu de réflexion où l'on trace des lignes horizontales/verticales
+        pour enfermer des balles. Les zones sans balle se remplissent.
+        Objectif : remplir 80% de la surface pour passer au niveau suivant.
+    -->
+    <style>
+        /* Mise en page générale : colonne centrée sur fond bleu foncé */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #2c3e50;
+            color: white;
+            margin: 0;
+            overflow: hidden;
+        }
+        /* Conteneur du canvas (position relative pour superposer les messages) */
+        #game-container {
+            position: relative;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            cursor: crosshair;
+        }
+        #game-container.horizontal {
+            cursor: ew-resize;
+        }
+        #game-container.vertical {
+            cursor: ns-resize;
+        }
+        /* Zone de jeu : fond clair avec bordure sombre de 5px (voir CANVAS_BORDER) */
+        canvas {
+            background-color: #ecf0f1;
+            display: block;
+            border: 5px solid #34495e;
+        }
+        /* Bandeau d'interface au-dessus du jeu (stats + mode) */
+        #ui {
+            margin-top: 20px;
+            text-align: center;
+            background: #34495e;
+            padding: 15px 30px;
+            border-radius: 10px;
+            display: flex;
+            gap: 30px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        /* Valeurs chiffrées en jaune doré */
+        .stat span {
+            color: #f1c40f;
+        }
+        /* Boîte de fin de partie (Game Over / Victoire), superposée au canvas */
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+            z-index: 10;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 18px;
+            cursor: pointer;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #c0392b;
+        }
+    </style>
+</head>
+<!-- onclick="window.focus()" : garantit que la page reçoit les touches clavier -->
+<body onclick="window.focus()">
+
+    <h1>JezzBall</h1>
+
+    <!-- Bandeau de statistiques, HORS de la zone de jeu -->
+    <div id="ui">
+        <div class="stat">Surface : <span id="area">0</span>%</div>
+        <div class="stat">Lignes : <span id="lines">0</span></div>
+        <div class="stat">Vies : <span id="lives">3</span></div>
+        <div class="stat">Objectif : <span id="goal">80</span>%</div>
+
+    </div>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <!-- Overlay affiché à la fin de partie, avec bouton Rejouer -->
+        <div id="message">
+            <h2 id="msg-text">Game Over</h2>
+            <button onclick="resetGame()">Rejouer</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== Références aux éléments du DOM =====
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const areaEl = document.getElementById('area');        // % de surface remplie
+        const linesEl = document.getElementById('lines');     // nombre de lignes tracées
+        const livesEl = document.getElementById('lives');     // nombre de vies restantes
+        const goalEl = document.getElementById('goal');       // objectif en %
+        const messageEl = document.getElementById('message');  // overlay de fin de partie
+        const msgTextEl = document.getElementById('msg-text'); // texte du message
+
+        // ===== Paramètres de jeu =====
+        const WIDTH = 600;          // largeur du plateau (px)
+        const HEIGHT = 400;         // hauteur du plateau (px)
+        const BALL_RADIUS = 8;      // rayon des balles (px)
+        const BALL_SPEED = 3;       // vitesse des balles (px / frame)
+        let GOAL_PERCENT = 80;      // % de surface à remplir pour valider le niveau
+        const GRID_SIZE = 5;        // taille d'une case de la grille de calcul (px)
+        const WALL_THICKNESS = 5;   // épaisseur des murs dessinés (px)
+        const CLICK_TOLERANCE = 10; // tolérance de clic sur un mur (px)
+        const CANVAS_BORDER = 5;    // bordure CSS du canvas à compenser dans le calcul des clics
+
+        canvas.width = WIDTH;
+        canvas.height = HEIGHT;
+        goalEl.innerText = GOAL_PERCENT;
+
+        // ===== État du jeu =====
+        let balls = [];              // liste des balles en jeu
+        let walls = [];              // murs tracés : [{ p1: {x,y}, p2: {x,y} }]
+        let linesDrawn = 0;          // nombre de lignes tracées au niveau courant
+        let gameActive = true;       // vrai quand la partie est en cours (faux = pause/fin)
+        let lives = 3;               // vies restantes
+        let filledAreas = [];        // cases de grille des zones remplies : [{x,y}]
+        let currentOrientation = 'vertical'; // 'horizontal' ou 'vertical'
+        let levelMessage = null;     // message temporaire (passage de niveau)
+        let messageTimer = 0;        // compteur de frames restant pour afficher le message
+
+        // État de l'animation du tracé en cours
+        let currentLine = null;  // ligne en cours d'animation (ou null)
+        let lineProgress = 0;    // progression de l'animation (0 à 1)
+        const LINE_DURATION = 0.2; // durée de l'animation en secondes
+
+        // =====================================================
+        // Classe Ball : balle à rebonds
+        // =====================================================
+        class Ball {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                // Vitesse aléatoire (direction ±x, ±y) pour éviter les trajectoires trop régulières
+                this.vx = (Math.random() > 0.5 ? 1 : -1) * BALL_SPEED;
+                this.vy = (Math.random() > 0.5 ? 1 : -1) * BALL_SPEED;
+                this.radius = BALL_RADIUS;
+            }
+
+            // Déplace la balle d'un pas en gérant les collisions
+            update() {
+                let nextX = this.x + this.vx;
+                let nextY = this.y + this.vy;
+
+                // Rebond sur les 4 bords du plateau
+                if (nextX - this.radius < 0 || nextX + this.radius > WIDTH) this.vx *= -1;
+                if (nextY - this.radius < 0 || nextY + this.radius > HEIGHT) this.vy *= -1;
+
+                // Rebond sur chaque mur existant (si la position suivante est trop proche)
+                walls.forEach(wall => {
+                    if (this.checkWallCollision(wall, nextX, nextY)) {
+                        this.reflect(wall);
+                    }
+                });
+
+                this.x += this.vx;
+                this.y += this.vy;
+            }
+
+            // Une collision a lieu si la distance entre la balle et le segment du mur < rayon
+            checkWallCollision(wall, nx, ny) {
+                const dist = this.distToSegment({x: nx, y: ny}, wall.p1, wall.p2);
+                return dist < this.radius;
+            }
+
+            // Distance minimale entre un point p et le segment [v, w]
+            // (projection du point sur le segment, bornée entre 0 et 1)
+            distToSegment(p, v, w) {
+                const l2 = Math.pow(v.x - w.x, 2) + Math.pow(v.y - w.y, 2);
+                if (l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
+                let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+                t = Math.max(0, Math.min(1, t));
+                return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
+            }
+
+            // Rebond : réflexe la vitesse par rapport à la normale du mur
+            reflect(wall) {
+                const dx = wall.p2.x - wall.p1.x;
+                const dy = wall.p2.y - wall.p1.y;
+                // Normale au mur (perpendiculaire à sa direction)
+                const normal = { x: -dy, y: dx };
+                const len = Math.hypot(normal.x, normal.y);
+                normal.x /= len;
+                normal.y /= len;
+                // Réflexion : v' = v - 2 (v · n) n
+                const dot = this.vx * normal.x + this.vy * normal.y;
+                this.vx -= 2 * dot * normal.x;
+                this.vy -= 2 * dot * normal.y;
+            }
+
+            // Dessine la balle (cercle rouge)
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = "#e74c3c";
+                ctx.fill();
+                ctx.closePath();
+            }
+        }
+
+        // Positionne les 3 balles de départ (centre + 2 coins)
+        function initBalls() {
+            balls = [
+                new Ball(WIDTH / 2, HEIGHT / 2),
+                new Ball(WIDTH / 4, HEIGHT / 4),
+                new Ball(3 * WIDTH / 4, 3 * HEIGHT / 4)
+            ];
+        }
+
+        // Réinitialise complètement la partie (appelée au chargement et via "Rejouer")
+        // Toutes les stats de l'interface sont resynchronisées ici.
+        function resetGame() {
+            balls = [];
+            walls = [];
+            filledAreas = [];
+            linesDrawn = 0;
+            linesEl.innerText = linesDrawn;
+            gameActive = true;
+            lives = 3;
+            livesEl.innerText = lives;
+            currentOrientation = 'vertical';
+            // modeEl.innerText = 'VERTICAL'; // Supprimé : affichage géré par le curseur
+            GOAL_PERCENT = 80;
+            goalEl.innerText = GOAL_PERCENT;
+            messageEl.style.display = 'none';
+
+            // Reset du curseur
+            const container = document.getElementById('game-container');
+            container.className = 'vertical';
+
+            initBalls();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ===== Interactions =====
+
+        // Clic droit sur le canvas : bascule le mode de tracé
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault(); // Empêche le menu contextuel du navigateur
+
+            currentOrientation = currentOrientation === 'horizontal' ? 'vertical' : 'horizontal';
+
+            // Mise à jour du curseur via la classe du conteneur
+            const container = document.getElementById('game-container');
+            container.className = currentOrientation;
+        });
+
+        // Clic gauche sur le canvas : calcule les coordonnées dans le repère du plateau
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return; // On ne traite que le clic gauche ici
+            if (!gameActive) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left - CANVAS_BORDER;
+            const y = e.clientY - rect.top - CANVAS_BORDER;
+
+
+            const line = createAutoLine(x, y);
+            if (line) {
+                currentLine = line;      // la ligne est animée par la gameLoop
+                lineProgress = 0;
+            }
+        });
+
+        // Touche Espace (ou Tab) : bascule le mode de tracé
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'Tab') {
+                e.preventDefault(); // évite le défilement de page
+                currentOrientation = currentOrientation === 'horizontal' ? 'vertical' : 'horizontal';
+
+                // Mise à jour du curseur via la classe du conteneur
+                const container = document.getElementById('game-container');
+                container.className = currentOrientation;
+            }
+        });
+
+        // =====================================================
+        // createAutoLine : construit la ligne depuis le clic
+        // La ligne s'étend des DEUX côtés du curseur, jusqu'aux
+        // murs les plus proches qui COUVRENT la position du clic
+        // (sinon elle irait jusqu'au bord du plateau).
+        // Retourne null si la ligne couperait une balle.
+        // =====================================================
+        function createAutoLine(startX, startY) {
+            let p1, p2;
+
+            if (currentOrientation === 'horizontal') {
+                // Mur vertical le plus proche à GAUCHE couvrant startY
+                let leftWallX = 0;
+                walls.forEach(w => {
+                    if (Math.abs(w.p1.x - w.p2.x) < 1 && w.p1.x < startX) {
+                        const minY = Math.min(w.p1.y, w.p2.y);
+                        const maxY = Math.max(w.p1.y, w.p2.y);
+                        if (startY >= minY && startY <= maxY) {
+                            if (w.p1.x > leftWallX) leftWallX = w.p1.x;
+                        }
+                    }
+                });
+
+                // Mur vertical le plus proche à DROITE couvrant startY
+                let rightWallX = WIDTH;
+                walls.forEach(w => {
+                    if (Math.abs(w.p1.x - w.p2.x) < 1 && w.p1.x > startX) {
+                        const minY = Math.min(w.p1.y, w.p2.y);
+                        const maxY = Math.max(w.p1.y, w.p2.y);
+                        if (startY >= minY && startY <= maxY) {
+                            if (w.p1.x < rightWallX) rightWallX = w.p1.x;
+                        }
+                    }
+                });
+
+                p1 = { x: leftWallX, y: startY };
+                p2 = { x: rightWallX, y: startY };
+            } else {
+                // Mur horizontal le plus proche en HAUT couvrant startX
+                let topWallY = 0;
+                walls.forEach(w => {
+                    if (Math.abs(w.p1.y - w.p2.y) < 1 && w.p1.y < startY) {
+                        const minX = Math.min(w.p1.x, w.p2.x);
+                        const maxX = Math.max(w.p1.x, w.p2.x);
+                        if (startX >= minX && startX <= maxX) {
+                            if (w.p1.y > topWallY) topWallY = w.p1.y;
+                        }
+                    }
+                });
+
+                // Mur horizontal le plus proche en BAS couvrant startX
+                let bottomWallY = HEIGHT;
+                walls.forEach(w => {
+                    if (Math.abs(w.p1.y - w.p2.y) < 1 && w.p1.y > startY) {
+                        const minX = Math.min(w.p1.x, w.p2.x);
+                        const maxX = Math.max(w.p1.x, w.p2.x);
+                        if (startX >= minX && startX <= maxX) {
+                            if (w.p1.y < bottomWallY) bottomWallY = w.p1.y;
+                        }
+                    }
+                });
+
+                p1 = { x: startX, y: topWallY };
+                p2 = { x: startX, y: bottomWallY };
+            }
+
+            const line = { p1, p2 };
+            // Validation : la ligne ne doit pas traverser une balle
+            for (let ball of balls) {
+                if (new Ball(0,0).distToSegment({x: ball.x, y: ball.y}, line.p1, line.p2) < ball.radius) {
+                    return null;
+                }
+            }
+            return line;
+        }
+
+        // =====================================================
+        // calculateArea : calcul de la surface remplie (Flood Fill)
+        // 1. On crée une grille de cases (GRID_SIZE px) et on marque
+        //    les murs en "1".
+        // 2. On identifie chaque zone connectée de cases vides (BFS).
+        // 3. Une zone SANS balle est remplie : ses cases sont
+        //    ajoutées à filledAreas et comptées.
+        // 4. Le % est mis à jour ; si >= GOAL_PERCENT -> nextLevel().
+        // =====================================================
+        function calculateArea() {
+            const cols = Math.ceil(WIDTH / GRID_SIZE);
+            const rows = Math.ceil(HEIGHT / GRID_SIZE);
+            const grid = Array(cols).fill().map(() => Array(rows).fill(0)); // 0 = vide, 1 = mur
+
+            // Marque les murs dans la grille (case par case le long du segment)
+            walls.forEach(wall => {
+                if (Math.abs(wall.p1.x - wall.p2.x) < 1) {
+                    // Mur vertical : marque une colonne
+                    const col = Math.round(wall.p1.x / GRID_SIZE);
+                    if (col >= 0 && col < cols) {
+                        const yS = Math.max(0, Math.round(Math.min(wall.p1.y, wall.p2.y) / GRID_SIZE));
+                        const yE = Math.min(rows - 1, Math.round(Math.max(wall.p1.y, wall.p2.y) / GRID_SIZE));
+                        for (let y = yS; y <= yE; y++) grid[col][y] = 1;
+                    }
+                } else {
+                    // Mur horizontal : marque une rangée
+                    const row = Math.round(wall.p1.y / GRID_SIZE);
+                    if (row >= 0 && row < rows) {
+                        const xS = Math.max(0, Math.round(Math.min(wall.p1.x, wall.p2.x) / GRID_SIZE));
+                        const xE = Math.min(cols - 1, Math.round(Math.max(wall.p1.x, wall.p2.x) / GRID_SIZE));
+                        for (let x = xS; x <= xE; x++) grid[x][row] = 1;
+                    }
+                }
+            });
+
+            // Parcours en largeur (BFS) de chaque zone de cases vides
+            const visited = Array(cols).fill().map(() => Array(rows).fill(false));
+            let totalArea = 0;
+            let currentFilled = [];
+
+            for (let x = 0; x < cols; x++) {
+                for (let y = 0; y < rows; y++) {
+                    if (!visited[x][y] && grid[x][y] === 0) {
+                        const zone = [];
+                        const queue = [[x, y]];
+                        visited[x][y] = true;
+                        let hasBall = false; // la zone contient-elle au moins une balle ?
+                        let head = 0;
+                        while(head < queue.length){
+                            const [cx, cy] = queue[head++];
+                            zone.push([cx, cy]);
+
+                            // Détection de balle : le centre d'une balle tombe-t-il
+                            // dans cette case ?
+                            balls.forEach(ball => {
+                                if (ball.x >= cx * GRID_SIZE && ball.x < (cx + 1) * GRID_SIZE &&
+                                    ball.y >= cy * GRID_SIZE && ball.y < (cy + 1) * GRID_SIZE) {
+                                    hasBall = true;
+                                }
+                            });
+
+                            // Ajoute les 4 voisins (haut, bas, gauche, droite) s'ils
+                            // sont dans la grille, vides et non visités
+                            const neighbors = [[cx+1, cy], [cx-1, cy], [cx, cy+1], [cx, cy-1]];
+                            for (const [nx, ny] of neighbors) {
+                                if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !visited[nx][ny] && grid[nx][ny] === 0) {
+                                    visited[nx][ny] = true;
+                                    queue.push([nx, ny]);
+                                }
+                            }
+                        }
+
+                        // Zone sans balle -> elle est "remplie" et compte pour le score
+                        if (!hasBall) {
+                            zone.forEach(([zx, zy]) => currentFilled.push({x: zx * GRID_SIZE, y: zy * GRID_SIZE}));
+                            totalArea += zone.length;
+                        }
+                    }
+                }
+            }
+
+            filledAreas = currentFilled;
+            const percent = Math.floor((totalArea / (cols * rows)) * 100);
+            areaEl.innerText = percent;
+
+            // Objectif atteint -> passage au niveau suivant
+            if (percent >= GOAL_PERCENT) {
+                nextLevel();
+            }
+        }
+
+        // =====================================================
+        // nextLevel : valider un niveau
+        // - réinitialise les murs et les zones remplies
+        // - ajoute une balle supplémentaire
+        // - pause le jeu pendant l'affichage du message (2 s)
+        // - si on atteint 10 balles : victoire finale
+        // =====================================================
+        function nextLevel() {
+            filledAreas = [];
+            walls = [];
+            linesDrawn = 0;
+            linesEl.innerText = linesDrawn;
+            balls.push(new Ball(Math.random() * (WIDTH-20)+10, Math.random() * (HEIGHT-20)+10));
+            levelMessage = `NIVEAU TERMINÉ ! Nouvelle balle ajoutée.`;
+            messageTimer = 120;   // ~2 secondes à 60 fps
+            gameActive = false;   // pause pendant le message
+
+            // On s'assure que le message est bien réinitialisé
+            setTimeout(() => {
+                levelMessage = null;
+                messageTimer = 0;
+            }, 2000);
+
+            if (balls.length >= 10) {
+                endGame(true); // victoire finale
+            } else {
+                // Reprise automatique après la pause
+                setTimeout(() => {
+                    gameActive = true;
+                    requestAnimationFrame(gameLoop);
+                }, 2000);
+            }
+        }
+
+        // Fin de partie : arrête la boucle et affiche l'overlay
+        // (win = victoire finale, sinon Game Over par manque de vies)
+        function endGame(win) {
+            gameActive = false;
+            messageEl.style.display = 'block';
+            msgTextEl.innerText = win ? "Félicitations ! Vous avez gagné !" : "Game Over !";
+        }
+
+        // =====================================================
+        // gameLoop : boucle principale (requestAnimationFrame)
+        // Ordre par frame : animation du tracé -> dessin ->
+        // mise à jour des balles -> calcul de surface.
+        // =====================================================
+        function gameLoop() {
+            // En pause : on n'affiche le message de niveau que si il est en cours
+            if (!gameActive) {
+                if (levelMessage && messageTimer > 0) {
+                    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+                    drawGameState();
+                    drawLevelMessage();
+                    messageTimer--;
+                    requestAnimationFrame(gameLoop);
+                }
+                return;
+            }
+
+            ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+            // --- Animation du tracé (la ligne "jaillit" depuis le centre du clic) ---
+            if (currentLine) {
+                lineProgress += (1 / (60 * LINE_DURATION)); // ~60 fps
+                const t = Math.min(lineProgress, 1);
+                const p1 = currentLine.p1;
+                const p2 = currentLine.p2;
+
+                // Centre du segment = point de départ de l'expansion
+                const centerX = (p1.x + p2.x) / 2;
+                const centerY = (p1.y + p2.y) / 2;
+
+                // Extrémités intermédiaires : le centre + (extrémité - centre) * t
+                const startX = centerX + (p1.x - centerX) * t;
+                const startY = centerY + (p1.y - centerY) * t;
+                const endX = centerX + (p2.x - centerX) * t;
+                const endY = centerY + (p2.y - centerY) * t;
+
+                // Pendant le tracé, si une balle touche la ligne partielle
+                // => la ligne est annulée et on perd une vie
+                let intersected = false;
+                balls.forEach(ball => {
+                    if (new Ball(0,0).distToSegment({x: ball.x, y: ball.y}, {x: startX, y: startY}, {x: endX, y: endY}) < ball.radius) {
+                        intersected = true;
+                    }
+                });
+
+                if (intersected) {
+                    currentLine = null;
+                    lineProgress = 0;
+                    lives--;
+                    livesEl.innerText = lives;
+                    if (lives <= 0) endGame(false);
+                } else {
+                    // Dessin de la ligne en cours (bleu translucide)
+                    ctx.strokeStyle = "rgba(52, 152, 219, 0.8)";
+                    ctx.lineWidth = WALL_THICKNESS;
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(endX, endY);
+                    ctx.stroke();
+
+                    // Animation terminée : la ligne devient un mur définitif
+                    if (t >= 1) {
+                        walls.push(currentLine);
+                        linesDrawn++;
+                        linesEl.innerText = linesDrawn;
+                        currentLine = null;
+                        lineProgress = 0;
+                    }
+                }
+            }
+
+            // Dessin de l'état du plateau et des messages
+            drawGameState();
+            drawLevelMessage();
+
+            // Mise à jour et dessin des balles
+            balls.forEach(ball => {
+                ball.update();
+                ball.draw();
+            });
+
+            // Recalcul de la surface remplie (déclenche nextLevel si besoin)
+            calculateArea();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Dessine l'état du plateau : zones remplies (bleu) + murs (sombre)
+        function drawGameState() {
+            ctx.fillStyle = "rgba(52, 152, 219, 0.6)";
+            filledAreas.forEach(cell => ctx.fillRect(cell.x, cell.y, GRID_SIZE, GRID_SIZE));
+            ctx.strokeStyle = "#34495e";
+            ctx.lineWidth = WALL_THICKNESS;
+            walls.forEach(wall => {
+                ctx.beginPath();
+                ctx.moveTo(wall.p1.x, wall.p1.y);
+                ctx.lineTo(wall.p2.x, wall.p2.y);
+                ctx.stroke();
+            });
+        }
+
+        // Dessine le message de passage de niveau (bandeau sombre + texte jaune),
+        // centré sur le plateau, tant que le timer n'est pas écoulé.
+        function drawLevelMessage() {
+            if (levelMessage && messageTimer > 0) {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "black";
+                ctx.fillRect(WIDTH/2 - 250, HEIGHT/2 - 30, 500, 60);
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = "#f1c40f"; // jaune doré, bien visible sur le plateau
+                ctx.font = "bold 20px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText(levelMessage, WIDTH/2, HEIGHT/2 + 8);
+                ctx.textAlign = "left";
+            }
+        }
+
+        // ===== Démarrage =====
+        initBalls();
+
+        // Initialisation du curseur au démarrage
+        const container = document.getElementById('game-container');
+        container.className = currentOrientation;
+
+        gameLoop();
+    </script>
+</body>
+</html>
