@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<!--
+  Calendrier du jour.
+  Affiche : la date du jour (avec mini calendrier du mois en cours), la
+  fête du jour (prénom fêté et dicton du jour lié, Wikipédia), la phase
+  de la lune (Paris) avec la fête internationale du jour (ONU),
+  le classement des nouveautés albums (Deezer), les sorties ciné de la
+  semaine (AlloCiné) et les événements Disney de ce jour (portail Disney
+  de Wikipédia).
+  Les 5 premières informations sont 100 % autonomes ; les cartes en ligne
+  (musique, cinéma, Disney, dictons) chargent leurs données (requiert
+  une connexion).
+-->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aujourd'hui — Calendrier du jour</title>
+<style>
+  /* ---- Variables de thème (palette sombre) ---- */
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #243449;
+    --accent: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  /* ---- Réinitialisation et mise en page générale ---- */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 100%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  /* ---- En-tête ---- */
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  header h1 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* ---- Cartes (date, fête du jour, phase de la lune) ---- */
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    justify-content: center;
+    max-width: 960px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 32px 28px;
+    flex: 1 1 280px;
+    max-width: 300px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    background: var(--card-hover);
+  }
+  .card .icon {
+    font-size: 2.6rem;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  /* Titre de la carte date : la date du jour en elle-même,
+     en plus grande taille que le libellé standard. */
+  .card h2.date {
+    font-size: 1.1rem;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+  .card .value {
+    font-size: 1.45rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  /* Variante compacte : pour les valeurs longues (noms de journées internationales). */
+  .card .value.small {
+    font-size: 1.05rem;
+    line-height: 1.45;
+  }
+  .card .detail {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  /* Listes (sorties musique / cinéma) */
+  .card .list {
+    margin-top: 12px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .card .list-item {
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+  .card .list-item .t { font-weight: 600; }
+  .card .list-item .m { color: var(--muted); font-size: 0.75rem; }
+  /* Texte d'un dicton (en italique). */
+  .card .list-item .quote { font-style: italic; }
+  /* Sections secondaires des cartes fusionnées (fête internationale,
+     mini calendrier, dicton) : séparées de la partie principale par un
+     filet fin. */
+  .card .intl,
+  .card .cal-section,
+  .card .dicton-section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .card .list-item a { color: var(--text); text-decoration: none; }
+  .card .list-item a:hover { color: var(--accent); }
+  .card .more { margin-top: 10px; font-size: 0.8rem; }
+  .card .more a { color: var(--accent); text-decoration: none; }
+  .card .more a:hover { text-decoration: underline; }
+  .moon-name { color: var(--accent); }
+
+  /* ---- Grille du mini calendrier (dans la carte « La date ») ---- */
+  .mini-cal .cal-grid { margin-top: 12px; }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+  }
+  .cal-grid .dow {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 4px 0;
+  }
+  .cal-day {
+    border-radius: 8px;
+    padding: 6px 2px;
+    font-size: 0.85rem;
+    color: var(--text);
+  }
+  .cal-day.today {
+    background: var(--accent);
+    color: #1e293b;
+    font-weight: 700;
+  }
+  .cal-day.empty { visibility: hidden; }
+
+  /* ---- Pied de page ---- */
+  footer {
+    margin-top: 36px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<!-- En-tête de la page -->
+<header>
+  <h1>📅 Calendrier du jour</h1>
+</header>
+
+<!-- Cartes du jour -->
+<div class="cards">
+
+  <!-- Carte 1 : date du jour (dans le titre) + mini calendrier du mois -->
+  <div class="card mini-cal">
+    <div class="icon">📅</div>
+    <h2 class="date" id="date-title">La date</h2>
+    <div class="detail" id="date-detail">—</div>
+    <!-- Section mini calendrier : grille du mois en cours (remplie par le JS).
+         Le nom du mois figure déjà dans le titre de la carte. -->
+    <div class="cal-section">
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+  </div>
+
+  <!-- Carte 2 : fête du jour (prénom fêté + dicton du jour, lié à la fête) -->
+  <div class="card">
+    <div class="icon">✨</div>
+    <h2>Fête du jour</h2>
+    <div class="value" id="saint-value">—</div>
+    <div class="detail" id="saint-detail">—</div>
+    <!-- Section dicton du jour (Wikipédia) : les dictons sont souvent
+         liés au saint fêté du jour. -->
+    <div class="dicton-section">
+      <div class="value small" id="dicton-value">Chargement…</div>
+      <div class="detail" id="dicton-detail">—</div>
+      <div class="list" id="dicton-list"></div>
+      <div class="more" id="dicton-more"></div>
+    </div>
+  </div>
+
+  <!-- Carte 3 : phase de la lune (Paris) + fête internationale (ONU) -->
+  <div class="card">
+    <div class="icon">🌙</div>
+    <h2>Phase de la lune <span class="moon-name">(Paris)</span></h2>
+    <div class="value" id="moon-value">—</div>
+    <div class="detail" id="moon-detail">—</div>
+    <!-- Section fête internationale (données statiques, table JOURS_INTL). -->
+    <div class="intl">
+      <div class="value small" id="intl-value">—</div>
+      <div class="detail" id="intl-detail">—</div>
+      <div class="list" id="intl-list"></div>
+      <div class="more" id="intl-more"></div>
+    </div>
+  </div>
+
+  <!-- Carte 4 : classement des nouveautés albums (Deezer) -->
+  <div class="card">
+    <div class="icon">🎵</div>
+    <h2>Nouveautés albums <span class="moon-name">(Deezer)</span></h2>
+    <div class="value" id="music-value">Chargement…</div>
+    <div class="detail" id="music-detail">—</div>
+    <div class="list" id="music-list"></div>
+    <div class="more" id="music-more"></div>
+  </div>
+
+  <!-- Carte 5 : sorties ciné de la semaine (France, AlloCiné) -->
+  <div class="card">
+    <div class="icon">🎬</div>
+    <h2>Sorties ciné <span class="moon-name">(AlloCiné)</span></h2>
+    <div class="value" id="cinema-value">Chargement…</div>
+    <div class="detail" id="cinema-detail">—</div>
+    <div class="list" id="cinema-list"></div>
+    <div class="more" id="cinema-more"></div>
+  </div>
+
+  <!-- Carte 6 : événements Disney du jour (portail Disney de Wikipédia) -->
+  <div class="card">
+    <div class="icon">🏰</div>
+    <h2>Ce jour-là <span class="moon-name">(Disney)</span></h2>
+    <div class="value" id="history-value">Chargement…</div>
+    <div class="detail" id="history-detail">—</div>
+    <div class="list" id="history-list"></div>
+    <div class="more" id="history-more"></div>
+  </div>
+
+
+</div>
+
+<!-- Pied de page -->
+<footer>Date, fête du jour (prénom), lune et fête internationale : 100 % autonomes · Nouveautés albums (Deezer), sorties ciné (AlloCiné), événements Disney et dicton du jour (Wikipédia) : requièrent une connexion internet.</footer>
+
+<script>
+// Logique de la page, isolée dans une IIFE pour ne pas polluer la portée globale.
+(function () {
+  "use strict";
+
+  // Date et heure courantes (heure locale du navigateur).
+  const now = new Date();
+
+  /* ---------- 1. La date du jour ---------- */
+  const dateStr = now.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+  // Jour de l'année (1..365 ou 366 selon l'année bissextile).
+  const dayOfYear = Math.floor(
+    (now - new Date(now.getFullYear(), 0, 0)) / 86400000
+  );
+  // Règle bissextile : divisible par 4, sauf siècles, sauf multiples de 400.
+  const isLeap = (now.getFullYear() % 4 === 0 && now.getFullYear() % 100 !== 0)
+    || (now.getFullYear() % 400 === 0);
+  // La date du jour sert directement de titre à la carte.
+  document.getElementById("date-title").textContent =
+    dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+  document.getElementById("date-detail").textContent =
+    "Jour " + dayOfYear + " sur " + (isLeap ? 366 : 365)
+    + (isLeap ? " (année bissextile)" : "");
+
+  /* ---------- 2. Fête du jour ----------
+     Prénoms fêtés chaque jour de l'année (source : fetedujour.fr). */
+const FETES = {
+    "01-01": "Marie",
+    "01-02": "Basile",
+    "01-03": "Geneviève",
+    "01-04": "Odilon",
+    "01-05": "Edouard",
+    "01-06": "Mélaine",
+    "01-07": "Raymond",
+    "01-08": "Lucien",
+    "01-09": "Alix",
+    "01-10": "Guillaume",
+    "01-11": "Pauline",
+    "01-12": "Tatiana",
+    "01-13": "Yvette",
+    "01-14": "Nina",
+    "01-15": "Rémi",
+    "01-16": "Marcel",
+    "01-17": "Roseline",
+    "01-18": "Prisca",
+    "01-19": "Marius",
+    "01-20": "Sébastien",
+    "01-21": "Agnès",
+    "01-22": "Vincent",
+    "01-23": "Barnard",
+    "01-24": "François",
+    "01-25": "Ananie",
+    "01-26": "Paule",
+    "01-27": "Angèle",
+    "01-28": "Thomas d'Aquin",
+    "01-29": "Gildas",
+    "01-30": "Martine",
+    "01-31": "Marcelle",
+    "02-01": "Ella",
+    "02-02": "Théophane",
+    "02-03": "Blaise",
+    "02-04": "Véronique",
+    "02-05": "Agathe",
+    "02-06": "Gaston",
+    "02-07": "Eugènie",
+    "02-08": "Jacqueline",
+    "02-09": "Apolline",
+    "02-10": "Arnaud",
+    "02-11": "Heloïse",
+    "02-12": "Félix",
+    "02-13": "Béatrice",
+    "02-14": "Valentin",
+    "02-15": "Claude",
+    "02-16": "Julienne",
+    "02-17": "Alexis",
+    "02-18": "Bernadette",
+    "02-19": "Gabin",
+    "02-20": "Aimée",
+    "02-21": "Damien",
+    "02-22": "Isabelle",
+    "02-23": "Lazare",
+    "02-24": "Modeste",
+    "02-25": "Roméo",
+    "02-26": "Nestor",
+    "02-27": "Honorine",
+    "02-28": "Romain",
+    "02-29": "Auguste",
+    "03-01": "Aubin",
+    "03-02": "Charles le Bon",
+    "03-03": "Guénolé",
+    "03-04": "Casimir",
+    "03-05": "Olive",
+    "03-06": "Colette",
+    "03-07": "Félicité",
+    "03-08": "Jean",
+    "03-09": "Françoise",
+    "03-10": "Vivien",
+    "03-11": "Rosine",
+    "03-12": "Justine",
+    "03-13": "Rodrigue",
+    "03-14": "Mathilde",
+    "03-15": "Louise",
+    "03-16": "Bénédicte",
+    "03-17": "Patrice",
+    "03-18": "Cyrille",
+    "03-19": "Joseph",
+    "03-20": "Herbert",
+    "03-21": "Clémence",
+    "03-22": "Léa",
+    "03-23": "Victorien",
+    "03-24": "Catherine",
+    "03-25": "Humbert",
+    "03-26": "Larissa",
+    "03-27": "Habib",
+    "03-28": "Gontran",
+    "03-29": "Gwladys",
+    "03-30": "Amédée",
+    "03-31": "Benjamin",
+    "04-01": "Hugues",
+    "04-02": "Sandrine",
+    "04-03": "Richard",
+    "04-04": "Isidore",
+    "04-05": "Irène",
+    "04-06": "Marcellin",
+    "04-07": "Jean-Baptiste de la Salle",
+    "04-08": "Julie",
+    "04-09": "Gautier",
+    "04-10": "Fulbert",
+    "04-11": "Stanislas",
+    "04-12": "Jules",
+    "04-13": "Ida",
+    "04-14": "Maxime",
+    "04-15": "Paterne",
+    "04-16": "Benoît-Joseph",
+    "04-17": "Anicet",
+    "04-18": "Parfait",
+    "04-19": "Emma",
+    "04-20": "Odette",
+    "04-21": "Anselme",
+    "04-22": "Alexandre",
+    "04-23": "Georges",
+    "04-24": "Fidèle",
+    "04-25": "Marc",
+    "04-26": "Alida",
+    "04-27": "Zita",
+    "04-28": "Valérie",
+    "04-29": "Catherine de Sienne",
+    "04-30": "Robert",
+    "05-01": "Jérémie",
+    "05-02": "Boris",
+    "05-03": "Philippe - Jacques",
+    "05-04": "Sylvain",
+    "05-05": "Judith",
+    "05-06": "Prudence",
+    "05-07": "Gisèle",
+    "05-08": "Désiré",
+    "05-09": "Pacôme",
+    "05-10": "Solange",
+    "05-11": "Estelle",
+    "05-12": "Achille",
+    "05-13": "Rolande",
+    "05-14": "Matthias",
+    "05-15": "Denise",
+    "05-16": "Honoré",
+    "05-17": "Pascal",
+    "05-18": "Éric",
+    "05-19": "Yves",
+    "05-20": "Bernardin",
+    "05-21": "Constantin",
+    "05-22": "Émile",
+    "05-23": "Didier",
+    "05-24": "Donatien",
+    "05-25": "Sophie",
+    "05-26": "Bérenger",
+    "05-27": "Augustin",
+    "05-28": "Germain",
+    "05-29": "Aymar",
+    "05-30": "Ferdinand",
+    "05-31": "Pétronille",
+    "06-01": "Justin",
+    "06-02": "Blandine",
+    "06-03": "Kévin",
+    "06-04": "Clotilde",
+    "06-05": "Igor",
+    "06-06": "Norbert",
+    "06-07": "Gilbert",
+    "06-08": "Médard",
+    "06-09": "Diane",
+    "06-10": "Landry",
+    "06-11": "Barnabé",
+    "06-12": "Guy",
+    "06-13": "Antoine de Padoue",
+    "06-14": "Elisée",
+    "06-15": "Germaine",
+    "06-16": "Jean François Régis",
+    "06-17": "Hervé",
+    "06-18": "Léonce",
+    "06-19": "Romuald",
+    "06-20": "Silvère",
+    "06-21": "Rodolphe",
+    "06-22": "Alban",
+    "06-23": "Audrey",
+    "06-24": "Jean-Baptiste",
+    "06-25": "Prosper",
+    "06-26": "Anthelme",
+    "06-27": "Fernand",
+    "06-28": "Irénée",
+    "06-29": "Pierre - Paul",
+    "06-30": "Martial",
+    "07-01": "Thierry",
+    "07-02": "Martinien",
+    "07-03": "Thomas",
+    "07-04": "Florent",
+    "07-05": "Antoine",
+    "07-06": "Mariette",
+    "07-07": "Raoul",
+    "07-08": "Thibault",
+    "07-09": "Amandine",
+    "07-10": "Ulrich",
+    "07-11": "Benoît",
+    "07-12": "Olivier",
+    "07-13": "Henri et Joël",
+    "07-14": "Camille",
+    "07-15": "Donald",
+    "07-16": "Elvire",
+    "07-17": "Charlotte",
+    "07-18": "Frédéric",
+    "07-19": "Arsène",
+    "07-20": "Marina",
+    "07-21": "Victor",
+    "07-22": "Marie Madeleine",
+    "07-23": "Brigitte",
+    "07-24": "Christine",
+    "07-25": "Jacques",
+    "07-26": "Anne et Joachim",
+    "07-27": "Nathalie",
+    "07-28": "Samson",
+    "07-29": "Marthe",
+    "07-30": "Juliette",
+    "07-31": "Ignace de Loyola",
+    "08-01": "Alphonse",
+    "08-02": "Julien Eymard",
+    "08-03": "Lydie",
+    "08-04": "Jean-Marie Vianney",
+    "08-05": "Abel",
+    "08-06": "Félicissime",
+    "08-07": "Gaétan",
+    "08-08": "Dominique",
+    "08-09": "Amour",
+    "08-10": "Laurent",
+    "08-11": "Claire",
+    "08-12": "Clarisse",
+    "08-13": "Hippolyte",
+    "08-14": "Evrard",
+    "08-15": "Assomption",
+    "08-16": "Armel",
+    "08-17": "Hyacinthe",
+    "08-18": "Hélène",
+    "08-19": "Jean Eudes",
+    "08-20": "Bernard",
+    "08-21": "Christophe",
+    "08-22": "Fabrice",
+    "08-23": "Rose de Lima",
+    "08-24": "Barthélémy",
+    "08-25": "Louis",
+    "08-26": "Natacha",
+    "08-27": "Monique",
+    "08-28": "Augustin",
+    "08-29": "Sabine",
+    "08-30": "Fiacre",
+    "08-31": "Aristide",
+    "09-01": "Gilles",
+    "09-02": "Ingrid",
+    "09-03": "Grégoire",
+    "09-04": "Rosalie",
+    "09-05": "Raïssa",
+    "09-06": "Bertrand",
+    "09-07": "Reine",
+    "09-08": "Adrien",
+    "09-09": "Alain",
+    "09-10": "Inès",
+    "09-11": "Adelphe",
+    "09-12": "Apollinaire",
+    "09-13": "Aimé",
+    "09-14": "Corneille",
+    "09-15": "Roland",
+    "09-16": "Edith",
+    "09-17": "Renaud",
+    "09-18": "Nadège",
+    "09-19": "Émilie",
+    "09-20": "Davy",
+    "09-21": "Matthieu",
+    "09-22": "Maurice",
+    "09-23": "Constant",
+    "09-24": "Thècle",
+    "09-25": "Hermann",
+    "09-26": "Côme et Damien",
+    "09-27": "Vincent de Paul",
+    "09-28": "Venceslas",
+    "09-29": "Michel",
+    "09-30": "Jérôme",
+    "10-01": "Thérèse de l'Enfant Jésus",
+    "10-02": "Léger",
+    "10-03": "Gérard",
+    "10-04": "François d'Assise",
+    "10-05": "Fleur",
+    "10-06": "Bruno",
+    "10-07": "Serge",
+    "10-08": "Pélagie",
+    "10-09": "Denis",
+    "10-10": "Ghislain",
+    "10-11": "Firmin",
+    "10-12": "Wilfried",
+    "10-13": "Géraud",
+    "10-14": "Juste",
+    "10-15": "Aurélie",
+    "10-16": "Edwige",
+    "10-17": "Baudoin",
+    "10-18": "Luc",
+    "10-19": "René",
+    "10-20": "Adeline",
+    "10-21": "Céline",
+    "10-22": "Élodie",
+    "10-23": "Jean de Capistran",
+    "10-24": "Florentin",
+    "10-25": "Crépin",
+    "10-26": "Dimitri",
+    "10-27": "Émeline",
+    "10-28": "Jude",
+    "10-29": "Narcisse",
+    "10-30": "Bienvenue",
+    "10-31": "Quentin",
+    "11-01": "Toussaint",
+    "11-02": "Victorin",
+    "11-03": "Hubert",
+    "11-04": "Charles",
+    "11-05": "Sylvie",
+    "11-06": "Bertille",
+    "11-07": "Carine",
+    "11-08": "Geoffroy",
+    "11-09": "Théodore",
+    "11-10": "Léon",
+    "11-11": "Martin",
+    "11-12": "Christian",
+    "11-13": "Brice",
+    "11-14": "Sidoine",
+    "11-15": "Albert",
+    "11-16": "Marguerite",
+    "11-17": "Elisabeth",
+    "11-18": "Aude",
+    "11-19": "Tanguy",
+    "11-20": "Edmond",
+    "11-21": "Rufus",
+    "11-22": "Cécile",
+    "11-23": "Clément",
+    "11-24": "Flora",
+    "11-25": "Catherine",
+    "11-26": "Delphine",
+    "11-27": "Sévrin",
+    "11-28": "Jacques de la Marche",
+    "11-29": "Saturnin",
+    "11-30": "André",
+    "12-01": "Florence",
+    "12-02": "Viviane",
+    "12-03": "François-Xavier",
+    "12-04": "Barbara",
+    "12-05": "Gérald",
+    "12-06": "Nicolas",
+    "12-07": "Ambroise",
+    "12-08": "Conception",
+    "12-09": "Pierre Fourier",
+    "12-10": "Romaric",
+    "12-11": "Daniel",
+    "12-12": "Chantal",
+    "12-13": "Lucie",
+    "12-14": "Odile",
+    "12-15": "Ninon",
+    "12-16": "Alice",
+    "12-17": "Gaël",
+    "12-18": "Gatien",
+    "12-19": "Urbain",
+    "12-20": "Théophile",
+    "12-21": "Pierre",
+    "12-22": "Françoise-Xavière",
+    "12-23": "Armand",
+    "12-24": "Adèle",
+    "12-25": "Noël",
+    "12-26": "Stéphanie",
+    "12-27": "Jean",
+    "12-28": "Gaspard",
+    "12-29": "David",
+    "12-30": "Roger",
+    "12-31": "Sylvestre"
+  };
+
+  /* ---------- Fêtes internationales (Nations Unies) ----------
+     Liste officielle des journées internationales de l'ONU, embarquée
+     statiquement dans la page (aucun appel réseau). Chaque date a une
+     ou plusieurs journées. */
+  const JOURS_INTL = {
+    "01-04": ["Journée mondiale du braille"],
+    "01-24": ["Journée internationale de l'éducation"],
+    "01-26": ["Journée internationale des énergies propres"],
+    "01-27": ["Journée internationale dédiée à la mémoire des victimes de l'Holocauste"],
+    "01-28": ["Journée internationale de la coexistence pacifique"],
+    "02-01": ["Semaine mondiale de l'harmonie interconfessionnelle (première semaine de février)"],
+    "02-02": ["Journée mondiale des zones humides"],
+    "02-04": ["Journée internationale de la fraternité humaine"],
+    "02-06": ["Journée internationale de tolérance zéro à l'égard des mutilations génitales féminines"],
+    "02-10": ["Journée internationale du léopard d'Arabie", "Journée internationale des légumineuses"],
+    "02-11": ["Journée internationale des femmes et des filles de science"],
+    "02-12": ["Journée internationale pour la prévention de l'extrémisme violent pouvant conduire au terrorisme"],
+    "02-13": ["Journée mondiale de la radio"],
+    "02-20": ["Journée mondiale de la justice sociale"],
+    "02-21": ["Journée internationale de la langue maternelle"],
+    "03-01": ["Journée mondiale des herbiers marins", "Journée \"Zéro discrimination\""],
+    "03-03": ["Journée mondiale de la vie sauvage"],
+    "03-05": ["Journée internationale de sensibilisation au désarmement et à la non-prolifération"],
+    "03-08": ["Journée internationale des femmes"],
+    "03-10": ["Journée internationale des femmes juges"],
+    "03-15": ["Journée internationale de lutte contre l'islamophobie"],
+    "03-20": ["Journée internationale du bonheur", "Journée de la langue française"],
+    "03-21": ["Journée internationale des forêts", "Journée mondiale des glaciers", "Journée internationale du Novruz", "Journée internationale pour l'élimination de la discrimination raciale", "Journée mondiale de la poésie", "Journée mondiale de la trisomie 21"],
+    "03-22": ["Journée mondiale de l'eau"],
+    "03-23": ["Journée météorologique mondiale"],
+    "03-24": ["Journée internationale pour le droit à la vérité en ce qui concerne les violations flagrantes des droits de l'homme et pour la dignité des victimes", "Journée mondiale de la lutte contre la tuberculose"],
+    "03-25": ["Journée de solidarité avec les fonctionnaires détenus ou portés disparus", "Journée internationale de commémoration des victimes de l'esclavage et de la traite transatlantique des esclaves"],
+    "03-30": ["Journée internationale du zéro déchet"],
+    "04-02": ["Journée mondiale de sensibilisation à l'autisme"],
+    "04-04": ["Journée internationale pour la sensibilisation aux mines et l'assistance à la lutte antimines"],
+    "04-05": ["Journée internationale de la conscience"],
+    "04-06": ["Journée internationale du sport au service du développement et de la paix"],
+    "04-07": ["Journée internationale de réflexion sur le génocide des Tutsis au Rwanda en 1994", "Journée mondiale de la santé"],
+    "04-12": ["Journée internationale du vol spatial habité"],
+    "04-14": ["Journée mondiale de la maladie de Chagas"],
+    "04-15": ["Journée internationale du mieux-être"],
+    "04-20": ["Journée de la langue chinoise"],
+    "04-21": ["Journée mondiale de la créativité et de l'innovation"],
+    "04-22": ["Journée internationale de la Terre nourricière"],
+    "04-23": ["Journée de la langue anglaise", "Journée de la langue espagnole", "Journée mondiale du livre et du droit d'auteur"],
+    "04-24": ["Journée des jeunes filles dans le secteur des TIC", "Journée internationale du multilatéralisme et de la diplomatie au service de la paix", "Semaine mondiale de la vaccination"],
+    "04-25": ["Journée internationale des délégués", "Journée mondiale contre le paludisme"],
+    "04-26": ["Journée internationale du souvenir de la catastrophe de Chornobyl", "Journée mondiale de la propriété intellectuelle"],
+    "04-28": ["Journée mondiale pour la sécurité et la santé au travail"],
+    "04-29": ["Journée internationale dédiée à la mémoire des victimes des tremblements de terre"],
+    "04-30": ["Journée internationale du jazz"],
+    "05-01": ["Journée du Vesak"],
+    "05-02": ["Journée mondiale du thon"],
+    "05-03": ["Journée mondiale de la liberté de la presse"],
+    "05-05": ["Journée mondiale de la langue portugaise"],
+    "05-08": ["Journées du souvenir et de la réconciliation en l'honneur des morts de la Seconde Guerre mondiale"],
+    "05-11": ["Journée mondiale des oiseaux migrateurs"],
+    "05-12": ["Journée internationale de la santé des végétaux"],
+    "05-15": ["Journée internationale des familles"],
+    "05-16": ["Journée internationale de la lumière", "Journée internationale du vivre-ensemble en paix"],
+    "05-17": ["Journée mondiale des télécommunications et de la société de l'information"],
+    "05-19": ["Journée mondiale du fair-play"],
+    "05-20": ["Journée mondiale des abeilles"],
+    "05-21": ["Journée internationale du thé", "Journée mondiale de la diversité culturelle pour le dialogue et le développement"],
+    "05-22": ["Journée internationale de la diversité biologique"],
+    "05-23": ["Journée internationale pour l'élimination de la fistule obstétricale"],
+    "05-24": ["Journée internationale du markhor"],
+    "05-25": ["Journée mondiale du football", "Semaine de la solidarité avec les peuples des territoires non autonomes"],
+    "05-29": ["Journée internationale des Casques bleus des Nations Unies"],
+    "05-31": ["Journée mondiale sans tabac"],
+    "06-01": ["Journée mondiale des parents"],
+    "06-03": ["Journée mondiale de la bicyclette"],
+    "06-04": ["Journée internationale des enfants victimes innocentes de l'agression"],
+    "06-05": ["Journée internationale de la lutte contre la pêche illicite, non déclarée et non réglementée", "Journée mondiale de l'environnement"],
+    "06-06": ["Journée de la langue russe"],
+    "06-07": ["Journée internationale de la sécurité sanitaire des aliments"],
+    "06-08": ["Journée mondiale de l'océan"],
+    "06-10": ["Journée internationale pour le dialogue entre les civilisations"],
+    "06-11": ["Journée internationale du jeu"],
+    "06-12": ["Journée mondiale contre le travail des enfants"],
+    "06-13": ["Journée internationale de sensibilisation à l'albinisme"],
+    "06-14": ["Journée mondiale du donneur de sang"],
+    "06-15": ["Journée mondiale de sensibilisation à la maltraitance des personnes âgées"],
+    "06-16": ["Journée internationale des envois de fonds familiaux"],
+    "06-17": ["Journée mondiale de la lutte contre la désertification et la sécheresse"],
+    "06-18": ["Journée internationale de la lutte contre les discours de haine", "Journée de la gastronomie durable"],
+    "06-19": ["Journée internationale pour l'élimination de la violence sexuelle en temps de conflit"],
+    "06-20": ["Journée mondiale des réfugiés"],
+    "06-21": ["Journée internationale de la célébration du solstice", "Journée internationale du Yoga"],
+    "06-23": ["Journée des Nations Unies pour la fonction publique", "Journée internationale des veuves"],
+    "06-24": ["Journée internationale des femmes dans la diplomatie"],
+    "06-25": ["Journée des gens de mer"],
+    "06-26": ["Journée internationale contre l'abus et le trafic de drogues", "Journée internationale pour le soutien aux victimes de la torture"],
+    "06-27": ["Journée internationale des personnes sourdaveugles", "Journée des micro-, petites et moyennes entreprises"],
+    "06-29": ["Journée internationale des tropiques"],
+    "06-30": ["Journée internationale des astéroïdes", "Journée internationale du parlementarisme"],
+    "07-06": ["Journée internationale des coopératives", "Journée mondiale du développement rural"],
+    "07-07": ["Journée mondiale de la langue kiswahili"],
+    "07-11": ["Journée internationale de réflexion et de commémoration du génocide commis à Srebrenica en 1995", "Journée mondiale du cheval", "Journée mondiale de la population"],
+    "07-12": ["Journée internationale de la lutte contre les tempêtes de sable et de poussière", "Journée internationale de l'espoir"],
+    "07-15": ["Journée mondiale des compétences des jeunes"],
+    "07-18": ["Journée internationale Nelson Mandela"],
+    "07-20": ["Journée internationale de la Lune", "Journée mondiale du jeu d'échecs"],
+    "07-25": ["Journée internationale des femmes et des filles d'ascendance africaine", "Journée internationale pour le bien-être des juges", "Journée mondiale de prévention de la noyade"],
+    "07-28": ["Journée mondiale contre l'hépatite"],
+    "07-30": ["Journée internationale de l'amitié", "Journée mondiale de la lutte contre la traite d'êtres humains"],
+    "08-01": ["Semaine mondiale de l'allaitement maternel"],
+    "08-06": ["Journée internationale de sensibilisation aux besoins et enjeux de développement propres aux pays en développement sans littoral"],
+    "08-09": ["Journée internationale des peuples autochtones"],
+    "08-11": ["Journée mondiale du steel pan"],
+    "08-12": ["Journée internationale de la jeunesse"],
+    "08-19": ["Journée mondiale de l'aide humanitaire"],
+    "08-21": ["Journée internationale du souvenir, en hommage aux victimes du terrorisme"],
+    "08-22": ["Journée internationale de commémoration des personnes victimes de violences en raison de leur religion ou de leurs convictions"],
+    "08-23": ["Journée internationale du souvenir de la traite négrière et de son abolition"],
+    "08-27": ["Journée mondiale des lacs"],
+    "08-29": ["Journée internationale contre les essais nucléaires"],
+    "08-30": ["Journée internationale des victimes de disparition forcée"],
+    "08-31": ["Journée internationale des personnes d'ascendance africaine"],
+    "09-05": ["Journée internationale des femmes et des filles autochtones", "Journée internationale de la charité"],
+    "09-07": ["Journée internationale de la coopération policière", "Journée internationale de l'air pur pour des ciels bleus"],
+    "09-08": ["Journée internationale de l'alphabétisation"],
+    "09-09": ["Journée internationale pour la protection de l'éducation contre les attaques"],
+    "09-12": ["Journée des Nations Unies pour la coopération Sud-Sud"],
+    "09-15": ["Journée internationale de la démocratie"],
+    "09-16": ["Journée internationale pour la science, la technologie et l'innovation dans le Sud", "Journée internationale de la cardiologie interventionnelle", "Journée internationale de la protection de la couche d'ozone"],
+    "09-17": ["Journée mondiale de la sécurité des patients"],
+    "09-18": ["Journée internationale de l'égalité de rémunération"],
+    "09-21": ["Journée internationale de la paix"],
+    "09-23": ["Journée internationale des langues des signes"],
+    "09-26": ["Journée mondiale de la mer", "Journée internationale pour l'élimination totale des armes nucléaires"],
+    "09-27": ["Journée mondiale du tourisme"],
+    "09-28": ["Journée internationale de l'accès universel à l'information"],
+    "09-29": ["Journée internationale de sensibilisation aux pertes et gaspillages de nourriture"],
+    "09-30": ["Journée internationale de la traduction"],
+    "10-01": ["Journée internationale du café", "Journée internationale pour les personnes âgées"],
+    "10-02": ["Journée internationale de la non-violence"],
+    "10-04": ["Semaine mondiale de l'espace"],
+    "10-05": ["Journée mondiale des enseignants"],
+    "10-07": ["Journée mondiale de l'habitat", "Journée mondiale du coton"],
+    "10-09": ["Journée mondiale de la poste"],
+    "10-10": ["Journée mondiale de la santé mentale"],
+    "10-11": ["Journée internationale de la fille"],
+    "10-13": ["Journée internationale pour la réduction des risques de catastrophes"],
+    "10-15": ["Journée internationale des femmes rurales"],
+    "10-16": ["Journée mondiale de l'alimentation"],
+    "10-17": ["Journée internationale pour l'élimination de la pauvreté"],
+    "10-20": ["Journée mondiale de la statistique"],
+    "10-23": ["Journée internationale de la panthère des neiges"],
+    "10-24": ["Semaine mondiale de l'éducation aux médias et à l'information", "Journée des Nations Unies", "Journée mondiale d'information sur le développement", "Semaine du désarmement"],
+    "10-27": ["Journée mondiale du patrimoine audiovisuel"],
+    "10-29": ["Journée internationale des soins et de l'assistance"],
+    "10-31": ["Journée mondiale des villes"],
+    "11-02": ["Journée internationale de la fin de l'impunité pour les crimes commis contre des journalistes"],
+    "11-05": ["Journée mondiale de sensibilisation aux tsunamis"],
+    "11-06": ["Journée internationale pour la prévention de l'exploitation de l'environnement en temps de guerre et de conflit armé"],
+    "11-10": ["Semaine mondiale de la science au service de la paix et du développement"],
+    "11-14": ["Journée mondiale du diabète"],
+    "11-15": ["Journée internationale de la prévention de toutes les formes de criminalité transnationale organisée et de la lutte contre ce fléau"],
+    "11-16": ["Journée mondiale du souvenir des victimes de la circulation routière", "Journée internationale du régime méditerranéen", "Journée mondiale de la tolérance"],
+    "11-18": ["Semaine mondiale pour un bon usage des antibiotiques", "Journée mondiale pour la prévention et la guérison de l'exploitation, des atteintes et des violences sexuelles visant les enfants"],
+    "11-19": ["Journée mondiale des toilettes"],
+    "11-20": ["Journée de l'industrialisation de l'Afrique", "Journée mondiale de l'enfance"],
+    "11-21": ["Journée mondiale de la philosophie", "Journée mondiale de la télévision"],
+    "11-24": ["Journée mondiale des jumeaux siamois"],
+    "11-25": ["Journée internationale pour l'élimination de la violence à l'égard des femmes"],
+    "11-26": ["Journée mondiale des transports durables"],
+    "11-27": ["Journée internationale pour l'élimination du mariage des enfants, du mariage précoce et du mariage forcé"],
+    "11-29": ["Journée internationale de solidarité avec le peuple palestinien"],
+    "11-30": ["Journée du souvenir dédiée à toutes les victimes de la guerre chimique"],
+    "12-01": ["Journée mondiale de lutte contre le sida"],
+    "12-02": ["Journée internationale pour l'abolition de l'esclavage"],
+    "12-03": ["Journée internationale des personnes handicapées"],
+    "12-04": ["Journée internationale des banques"],
+    "12-05": ["Journée internationale des volontaires", "Journée mondiale des sols"],
+    "12-07": ["Journée de l'aviation civile internationale"],
+    "12-09": ["Journée internationale contre la corruption", "Journée internationale de commémoration des victimes du crime de génocide, d'affirmation de leur dignité et de prévention de ce crime"],
+    "12-10": ["Journée des droits de l'homme"],
+    "12-11": ["Journée internationale de la montagne"],
+    "12-12": ["Journée internationale de la couverture sanitaire universelle", "Journée internationale de la neutralité"],
+    "12-14": ["Journée internationale contre le colonialisme sous toutes ses formes et dans toutes ses manifestations"],
+    "12-15": ["Journée mondiale de la famille des langues turciques"],
+    "12-18": ["Journée de la langue arabe", "Journée internationale des migrants"],
+    "12-19": ["Journée internationale d'hommage aux femmes engagées dans la recherche de personnes disparues"],
+    "12-20": ["Journée internationale de la solidarité humaine"],
+    "12-21": ["Journée mondiale du basket-ball", "Journée mondiale de la méditation"],
+    "12-24": ["Journée internationale de la lutte contre la cybercriminalité"],
+    "12-27": ["Journée internationale de la préparation aux épidémies"],
+  };
+
+  const feteKey =
+    String(now.getMonth() + 1).padStart(2, "0") +
+    "-" + String(now.getDate()).padStart(2, "0");
+  const fete = FETES[feteKey] || FETES["02-28"];
+  document.getElementById("saint-value").textContent = fete;
+  // Détail : prénoms simples uniquement (pas pour les fêtes ni les doubles).
+  const feteSimple = !/[-]| et /i.test(fete)
+    && !["Toussaint", "Assomption", "Conception", "Noël"].includes(fete);
+  document.getElementById("saint-detail").textContent =
+    feteSimple ? "Aujourd'hui, nous fêtons les " + fete + " !" : "";
+
+  /* ---------- 2ter. Fête internationale du jour (ONU) ----------
+     Consultation de la table JOURS_INTL (listes de journées pour chaque
+     date) ; aucune donnée réseau, la section est autonome. Elle est
+     affichée dans la carte « Phase de la lune ». */
+  const intlJours = JOURS_INTL[feteKey] || [];
+  const intlValue = document.getElementById("intl-value");
+  const intlDetail = document.getElementById("intl-detail");
+  const intlList = document.getElementById("intl-list");
+  const intlMore = document.getElementById("intl-more");
+  if (intlJours.length === 1) {
+    // Une seule journée : affichée en titre de la carte.
+    intlValue.textContent = intlJours[0];
+    intlDetail.textContent = "Journée internationale du jour (ONU / UNESCO)";
+  } else if (intlJours.length > 1) {
+    // Plusieurs journées le même jour : liste défilante.
+    intlValue.textContent = intlJours.length + " journées";
+    intlDetail.textContent = "Journées internationales de l'ONU";
+    intlJours.forEach(n => {
+      const el = document.createElement("div");
+      el.className = "list-item";
+      el.innerHTML = '<span class="m">' + n + "</span>";
+      intlList.appendChild(el);
+    });
+  } else {
+    // Aucune journée internationale connue pour cette date.
+    intlValue.textContent = "Aucune";
+    intlDetail.textContent = "Aucune journée internationale ce jour-ci";
+  }
+  // Lien vers la liste officielle de l'ONU (en français).
+  const intlLink = document.createElement("a");
+  intlLink.href = "https://www.un.org/fr/observances/list-days-weeks";
+  intlLink.target = "_blank";
+  intlLink.rel = "noopener";
+  intlLink.textContent = "Toutes les journées internationales →";
+  intlMore.appendChild(intlLink);
+
+  /* ---------- 2bis. Mini calendrier du mois en cours ----------
+     (le nom du mois est déjà affiché dans le titre de la carte) */
+  const grid = document.getElementById("cal-grid");
+  ["L", "M", "M", "J", "V", "S", "D"].forEach(d => {
+    const el = document.createElement("div");
+    el.className = "dow";
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  // Nombre de jours du mois (le jour 0 du mois suivant = dernier jour du mois).
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  // Cases vides en tête de grille : semaine française (lundi = 0, getDay() : dimanche = 0).
+  const offset = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;
+  for (let i = 0; i < offset; i++) {
+    const el = document.createElement("div");
+    el.className = "cal-day empty";
+    grid.appendChild(el);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const el = document.createElement("div");
+    el.className = "cal-day" + (d === now.getDate() ? " today" : "");
+    el.textContent = d;
+    grid.appendChild(el);
+  }
+
+  /* ---------- 3. Phase de la lune (Paris, Europe/Paris) ----------
+     Époque de référence : nouvelle lune du 6 janvier 2000 à 18 h 14 UTC. */
+  const NEW_MOON_EPOCH = Date.UTC(2000, 0, 6, 18, 14); // ms
+  const SYNODIC_MONTH = 29.530588853 * 86400000;       // ms
+
+  // Heure locale de Paris via l'API Intl (robuste, inclut l'heure d'été).
+  const parts = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    hourCycle: "h23",
+    hour: "numeric"
+  }).formatToParts(now);
+  const hourParis = Number(parts.find(p => p.type === "hour").value);
+
+  // Décalage UTC de Paris : +1 l'hiver, +2 l'été (déduit de l'heure locale).
+  const utcHour = now.getUTCHours();
+  const offsetParis = (hourParis - utcHour + 24) % 24;
+  const nowParisMs = now.getTime() + offsetParis * 3600000;
+
+  const cycleMs = (((nowParisMs - NEW_MOON_EPOCH) % SYNODIC_MONTH)
+    + SYNODIC_MONTH) % SYNODIC_MONTH;
+  const phase = cycleMs / SYNODIC_MONTH; // 0..1
+
+  const phases = [
+    { name: "Nouvelle lune",              icon: "🌑", max: 0.0625 },
+    { name: "Premier croissant",          icon: "🌒", max: 0.1875 },
+    { name: "Premier quartier",           icon: "🌓", max: 0.3125 },
+    { name: "Lune gibbeuse croissante",   icon: "🌔", max: 0.4375 },
+    { name: "Pleine lune",                icon: "🌕", max: 0.5625 },
+    { name: "Lune gibbeuse décroissante", icon: "🌖", max: 0.6875 },
+    { name: "Dernier quartier",           icon: "🌗", max: 0.8125 },
+    { name: "Dernier croissant",          icon: "🌘", max: 0.9375 },
+    { name: "Nouvelle lune",              icon: "🌑", max: 1.0001 }
+  ];
+  const p = phases.find(ph => phase < ph.max) || phases[phases.length - 1];
+  const illumination = Math.round((1 - Math.cos(phase * 2 * Math.PI)) / 2 * 100);
+
+  const daysToFull = Math.max(0,
+    ((0.5 - phase) * SYNODIC_MONTH % SYNODIC_MONTH + SYNODIC_MONTH) % SYNODIC_MONTH
+    / 86400000);
+
+  document.getElementById("moon-value").innerHTML = p.icon + " " + p.name;
+  document.getElementById("moon-detail").textContent =
+    "Illumination : " + illumination + " % · Pleine dans ≈ " +
+    Math.round(daysToFull) + " jour(s)";
+
+  /* ---------- 4. Chargement via proxy CORS, avec repli multi-proxies ----------
+     Deezer et AlloCiné n'envoient pas d'en-têtes CORS : impossible de les
+     appeler directement depuis un navigateur. On passe donc par des proxies
+     publics gratuits. Ceux-ci sont instables (rate-limit aléatoire, pannes),
+     on essaie donc plusieurs proxies à la suite, avec répétitions, avant
+     d'abandonner. Chaque proxy a un délai (timeout) pour ne pas bloquer. */
+  const PROXIES = [
+    (url) => "https://proxy.cors.dev/" + url,
+    (url) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(url)
+  ];
+
+  // fetchViaProxy(url) : renvoie le corps (texte) de la première réponse 200
+  // obtenue en parcourant la liste des proxies (2 essais chacun).
+  async function fetchViaProxy(url, { tries = 2, timeout = 15000 } = {}) {
+    let lastErr = null;
+    for (const build of PROXIES) {
+      for (let i = 0; i < tries; i++) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), timeout);
+        try {
+          const res = await fetch(build(url), { signal: ctl.signal });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return await res.text();
+        } catch (e) {
+          lastErr = e; // on passe au proxy suivant
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+    }
+    throw lastErr || new Error("Aucun proxy disponible");
+  }
+
+  // showCardError(prefix, retry) : affiche l'état d'erreur d'une carte avec
+  // un bouton « Réessayer » qui relance le chargement de la carte.
+  function showCardError(prefix, retry) {
+    document.getElementById(prefix + "-value").textContent = "Indisponible";
+    document.getElementById(prefix + "-detail").textContent =
+      "Connexion internet requise";
+    const more = document.getElementById(prefix + "-more");
+    more.innerHTML = "";
+    const b = document.createElement("a");
+    b.href = "javascript:void(0)";
+    b.textContent = "Réessayer ↻";
+    b.style.cursor = "pointer";
+    b.addEventListener("click", retry);
+    more.appendChild(b);
+  }
+
+  /* ---------- 5. Classement des nouveautés albums (Deezer) ----------
+     Le classement "new_releases" (albums) est le classement officiel Deezer
+     des nouveautés albums, mis à jour chaque jour. Le tableau est déjà trié
+     : le premier est le n°1. */
+  async function loadMusic() {
+    const value = document.getElementById("music-value");
+    const detail = document.getElementById("music-detail");
+    const list = document.getElementById("music-list");
+    const more = document.getElementById("music-more");
+    try {
+      const body = await fetchViaProxy(
+        "https://api.deezer.com/chart/new_releases/albums?limit=10"
+      );
+      const albums = (JSON.parse(body).data) || [];
+      value.textContent = albums.length + " album(s)";
+      detail.textContent = "Classement des nouveautés albums (Deezer)";
+      list.innerHTML = "";
+      albums.forEach((a, i) => {
+        const el = document.createElement("div");
+        el.className = "list-item";
+        el.innerHTML =
+          '<span class="t">' + (i + 1) + ". " + a.title + "</span> — "
+          + '<span class="m">' + a.artist.name + "</span>";
+        list.appendChild(el);
+      });
+      // Lien vers le classement complet sur Deezer.
+      more.innerHTML = "";
+      const a = document.createElement("a");
+      a.href = "https://www.deezer.com/fr/channels/new";
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Voir le classement complet sur Deezer →";
+      more.appendChild(a);
+    } catch (e) {
+      showCardError("music", loadMusic);
+    }
+  }
+
+  /* ---------- 6. Sorties ciné de la semaine (France, AlloCiné) ----------
+     Le HTML de la page "sorties-semaine" est récupéré via proxy (AlloCiné ne
+     permet pas d'appels directs depuis un navigateur). Chaque film occupe un
+     bloc <li class="mdl"> : titre (.meta-title-link) et date (.date). */
+  async function loadCinema() {
+    const value = document.getElementById("cinema-value");
+    const detail = document.getElementById("cinema-detail");
+    const list = document.getElementById("cinema-list");
+    const more = document.getElementById("cinema-more");
+    try {
+      const html = await fetchViaProxy(
+        "https://www.allocine.fr/film/sorties-semaine/"
+      );
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const blocks = doc.querySelectorAll("li.mdl");
+      value.textContent = blocks.length + " film(s)";
+      detail.textContent = "Nouveautés de la semaine en France";
+      list.innerHTML = "";
+      more.innerHTML = "";
+      blocks.forEach(b => {
+        const link = b.querySelector(".meta-title-link");
+        const date = b.querySelector(".date");
+        if (!link) return;
+        const el = document.createElement("div");
+        el.className = "list-item";
+        const a = document.createElement("a");
+        a.href = "https://www.allocine.fr" + link.getAttribute("href");
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.innerHTML =
+          '<span class="t">' + link.textContent + "</span> "
+          + (date ? '<span class="m">· ' + date.textContent + "</span>" : "");
+        el.appendChild(a);
+        list.appendChild(el);
+      });
+    } catch (e) {
+      showCardError("cinema", loadCinema);
+    }
+  }
+
+  // Nom de la page Wikipédia du jour (ex. "7_décembre", "1er_janvier") ;
+  // partagé par les cartes histoire et dictons.
+  const pageDuJour =
+    (now.getDate() === 1 ? "1er" : String(now.getDate()))
+    + "_" + now.toLocaleDateString("fr-FR", { month: "long" });
+
+  /* ---------- 7. Événements Disney du jour ----------
+     Le portail Disney de Wikipédia contient une page pour chaque date
+     de l'année (Portail:Disney/Calendrier/<date>) qui recense les
+     événements de ce jour dans l'univers Disney (cinéma, médias,
+     finance…), au format « * [[année]] : événement ». On récupère le
+     wikitext de la page du jour via l'API MediaWiki (gratuite, sans
+     clé, CORS activé grâce à origin=*) : pas de proxy nécessaire. */
+
+  // Nettoie le texte d'un événement en wikitext : retire les italiques
+  // (''…''), remplace les liens wiki [[a|b]] par b et [[a]] par a, et
+  // condense les espaces.
+  function cleanDisney(brut) {
+    return brut
+      .replace(/'''+/g, "")
+      .replace(/\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g, (m, a, b) => b || a)
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  // Extraire les événements du wikitext d'une page du calendrier Disney :
+  // chaque événement est une puce « * [[année]] : texte ».
+  function parseDisney(wikitext) {
+    const out = [];
+    wikitext.split("\n").forEach(ligne => {
+      const m = ligne.trim().match(/^\* \[\[(\d{4})\]\]\s*:\s*(.+)$/);
+      if (!m) return;
+      out.push({ annee: m[1], texte: cleanDisney(m[2]) });
+    });
+    return out;
+  }
+
+  async function loadHistory() {
+    const value = document.getElementById("history-value");
+    const detail = document.getElementById("history-detail");
+    const list = document.getElementById("history-list");
+    const more = document.getElementById("history-more");
+    try {
+      const res = await fetch(
+        "https://fr.wikipedia.org/w/api.php?action=parse&page="
+        + encodeURIComponent("Portail:Disney/Calendrier/" + pageDuJour)
+        + "&prop=wikitext&format=json&origin=*"
+      );
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.code);
+      const wikitext = (data.parse && data.parse.wikitext) || "";
+      const events = parseDisney(wikitext["*"] || "");
+      value.textContent = events.length + " événement(s)";
+      detail.textContent = "Événements Disney de ce jour (Wikipédia)";
+      list.innerHTML = "";
+      events.forEach(e => {
+        const el = document.createElement("div");
+        el.className = "list-item";
+        // Tronquer les textes trop longs pour garder la carte compacte.
+        let text = e.texte;
+        if (text.length > 160) text = text.slice(0, 159).trimEnd() + "…";
+        el.innerHTML =
+          '<span class="t">' + e.annee + "</span> — "
+          + '<span class="m">' + text + "</span>";
+        list.appendChild(el);
+      });
+      // Lien vers la page du calendrier Disney du jour.
+      const a = document.createElement("a");
+      a.href = "https://fr.wikipedia.org/wiki/"
+        + encodeURIComponent("Portail:Disney/Calendrier/" + pageDuJour);
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Voir la page Disney du jour sur Wikipédia →";
+      more.appendChild(a);
+    } catch (e) {
+      showCardError("history", loadHistory);
+    }
+  }
+
+  /* ---------- 8. Dictons du jour ----------
+     La page Wikipédia de chaque date possède (souvent) une section
+     « Dictons » : dictons populaires, souvent liés au saint du jour ou
+     au temps qu'il fait. On récupère le wikitext de la page du jour via
+     l'API MediaWiki (gratuite, sans clé, CORS activé grâce à origin=*)
+     et on en extrait la liste des dictons. */
+
+  // Nettoie une ligne de dicton en wikitext : retire les références
+  // (<ref>…</ref>), les balises de style et les liens [[wiki]], puis la
+  // provenance entre parenthèses qui suit le guillemet fermant.
+  function cleanDicton(brut) {
+    let t = brut
+      .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "")   // références (multi-lignes)
+      .replace(/<ref[^>]*\/>/g, "")                // références sur une ligne
+      .replace(/'''+/g, "")                       // italique / gras
+      .replace(/\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g,
+        (m, a, b) => b || a)                      // liens wiki → texte
+      .replace(/\s+/g, " ")
+      .trim();
+    // Provenance éventuelle après la guillemet fermant : « … » (source).
+    const m = t.match(/^(.*»)\s*\([^()]*\)$/);
+    if (m) t = m[1].trim();
+    return t;
+  }
+
+  // Extraire les dictons du wikitext de la page du jour : les entrées de
+  // la section « === Dictons === » sont des puces « * … ».
+  function parseDictons(wikitext) {
+    const debut = wikitext.indexOf("=== Dictons ===");
+    if (debut === -1) return [];
+    // Après la ligne d'en-tête, jusqu'à la section suivante.
+    const finLigne = wikitext.indexOf("\n", debut);
+    const fin = wikitext.indexOf("===", finLigne === -1 ? debut : finLigne + 1);
+    const bloc = wikitext.slice(debut, fin === -1 ? undefined : fin);
+    const out = [];
+    bloc.split("\n").forEach(ligne => {
+      const m = ligne.trim().match(/^\* (.+)$/);
+      if (!m) return;
+      const d = cleanDicton(m[1]);
+      if (d) out.push(d);
+    });
+    return out;
+  }
+
+  async function loadDictons() {
+    const value = document.getElementById("dicton-value");
+    const detail = document.getElementById("dicton-detail");
+    const list = document.getElementById("dicton-list");
+    const more = document.getElementById("dicton-more");
+    try {
+      const res = await fetch(
+        "https://fr.wikipedia.org/w/api.php?action=parse&page="
+        + encodeURIComponent(pageDuJour)
+        + "&prop=wikitext&format=json&origin=*"
+      );
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const wikitext = (data.parse && data.parse.wikitext) || "";
+      const dictons = parseDictons(wikitext["*"] || "");
+      list.innerHTML = "";
+      more.innerHTML = "";
+      if (dictons.length === 0) {
+        // Toutes les pages de date n'ont pas de section « Dictons ».
+        value.textContent = "Aucun";
+        detail.textContent = "Aucun dicton recensé pour ce jour";
+        return;
+      }
+      value.textContent = dictons.length + " dicton(s)";
+      detail.textContent = "Dictons populaires du jour";
+      dictons.forEach(d => {
+        const el = document.createElement("div");
+        el.className = "list-item";
+        // Le texte du dicton tient dans « … » ; on l'affiche en italique.
+        el.innerHTML = '<span class="quote">' + d + "</span>";
+        list.appendChild(el);
+      });
+      // Lien vers la section « Dictons » de la page Wikipédia du jour.
+      const a = document.createElement("a");
+      a.href = "https://fr.wikipedia.org/wiki/"
+        + encodeURIComponent(pageDuJour) + "#Dictons";
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Voir les dictons sur Wikipédia →";
+      more.appendChild(a);
+    } catch (e) {
+      showCardError("dicton", loadDictons);
+    }
+  }
+
+  loadMusic();
+  loadCinema();
+  loadHistory();
+  loadDictons();
+})();
+</script>
+</body>
+</html>
