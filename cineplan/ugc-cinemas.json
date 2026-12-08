@@ -1,0 +1,242 @@
+[
+  {
+    "id": "38",
+    "nom": "UGC Ciné Cité O Parinor",
+    "ville": "Aulnay Sous Bois"
+  },
+  {
+    "id": "57",
+    "nom": "UGC Ciné Cité Bassins à Flot",
+    "ville": "Bordeaux"
+  },
+  {
+    "id": "1",
+    "nom": "UGC Ciné Cité Bordeaux Gambetta",
+    "ville": "Bordeaux"
+  },
+  {
+    "id": "16",
+    "nom": "UGC Ciné Cité Cergy-le-Haut",
+    "ville": "Cergy-Le-Haut"
+  },
+  {
+    "id": "21",
+    "nom": "UGC Ciné Cité Créteil",
+    "ville": "Creteil"
+  },
+  {
+    "id": "17",
+    "nom": "UGC Enghien",
+    "ville": "Enghien-Les-Bains"
+  },
+  {
+    "id": "47",
+    "nom": "Le Central",
+    "ville": "Gif Sur Yvette"
+  },
+  {
+    "id": "59",
+    "nom": "UGC Issy-les-Moulineaux",
+    "ville": "Issy-Les-Moulineaux"
+  },
+  {
+    "id": "44",
+    "nom": "UGC Ciné Cité Parly",
+    "ville": "Le Chesnay"
+  },
+  {
+    "id": "46",
+    "nom": "Le Majestic",
+    "ville": "Lille"
+  },
+  {
+    "id": "45",
+    "nom": "Le Métropole",
+    "ville": "Lille"
+  },
+  {
+    "id": "25",
+    "nom": "UGC Ciné Cité Lille",
+    "ville": "Lille"
+  },
+  {
+    "id": "29",
+    "nom": "UGC Ciné Cité Ludres",
+    "ville": "Ludres"
+  },
+  {
+    "id": "33",
+    "nom": "UGC Astoria",
+    "ville": "Lyon"
+  },
+  {
+    "id": "36",
+    "nom": "UGC Ciné Cité Confluence",
+    "ville": "Lyon"
+  },
+  {
+    "id": "32",
+    "nom": "UGC Ciné Cité Internationale",
+    "ville": "Lyon"
+  },
+  {
+    "id": "58",
+    "nom": "UGC Ciné Cité Part-Dieu",
+    "ville": "Lyon"
+  },
+  {
+    "id": "39",
+    "nom": "UGC Le Majestic",
+    "ville": "Meaux"
+  },
+  {
+    "id": "27",
+    "nom": "UGC Ciné Cité Mondeville",
+    "ville": "Mondeville"
+  },
+  {
+    "id": "6",
+    "nom": "UGC Ciné Cité SQY Ouest",
+    "ville": "Montigny-Le-Bretonneux"
+  },
+  {
+    "id": "28",
+    "nom": "UGC Nancy Saint Jean",
+    "ville": "Nancy"
+  },
+  {
+    "id": "19",
+    "nom": "UGC Ciné Cité Noisy-le-Grand",
+    "ville": "Noisy-Le-Grand"
+  },
+  {
+    "id": "12",
+    "nom": "UGC Ciné Cité Bercy",
+    "ville": "Paris"
+  },
+  {
+    "id": "10",
+    "nom": "UGC Ciné Cité Les Halles",
+    "ville": "Paris"
+  },
+  {
+    "id": "7",
+    "nom": "UGC Ciné Cité Maillot",
+    "ville": "Paris"
+  },
+  {
+    "id": "37",
+    "nom": "UGC Ciné Cité Paris 19",
+    "ville": "Paris"
+  },
+  {
+    "id": "4",
+    "nom": "UGC Danton",
+    "ville": "Paris"
+  },
+  {
+    "id": "5",
+    "nom": "UGC Gobelins",
+    "ville": "Paris"
+  },
+  {
+    "id": "11",
+    "nom": "UGC Lyon Bastille",
+    "ville": "Paris"
+  },
+  {
+    "id": "14",
+    "nom": "UGC Montparnasse",
+    "ville": "Paris"
+  },
+  {
+    "id": "13",
+    "nom": "UGC Odéon",
+    "ville": "Paris"
+  },
+  {
+    "id": "9",
+    "nom": "UGC Opéra",
+    "ville": "Paris"
+  },
+  {
+    "id": "15",
+    "nom": "UGC Rotonde",
+    "ville": "Paris"
+  },
+  {
+    "id": "20",
+    "nom": "UGC Ciné Cité La Défense",
+    "ville": "Paris-La-Defense"
+  },
+  {
+    "id": "55",
+    "nom": "UGC Plaisir",
+    "ville": "Plaisir"
+  },
+  {
+    "id": "54",
+    "nom": "C2L Poissy",
+    "ville": "Poissy"
+  },
+  {
+    "id": "18",
+    "nom": "UGC Ciné Cité Rosny",
+    "ville": "Rosny Sous Bois"
+  },
+  {
+    "id": "48",
+    "nom": "C2L Saint Germain",
+    "ville": "Saint Germain En Laye"
+  },
+  {
+    "id": "31",
+    "nom": "UGC Ciné Cité Atlantis",
+    "ville": "Saint Herblain"
+  },
+  {
+    "id": "49",
+    "nom": "Le Cin'Hoche",
+    "ville": "Sartrouville"
+  },
+  {
+    "id": "30",
+    "nom": "UGC Ciné Cité Strasbourg",
+    "ville": "Strasbourg"
+  },
+  {
+    "id": "42",
+    "nom": "UGC Talence",
+    "ville": "Talence"
+  },
+  {
+    "id": "56",
+    "nom": "UGC Montaudran",
+    "ville": "Toulouse"
+  },
+  {
+    "id": "52",
+    "nom": "Les Écrans",
+    "ville": "Tourcoing"
+  },
+  {
+    "id": "43",
+    "nom": "UGC Ciné Cité Vélizy",
+    "ville": "Velizy Villacoublay"
+  },
+  {
+    "id": "41",
+    "nom": "UGC Cyrano",
+    "ville": "Versailles"
+  },
+  {
+    "id": "40",
+    "nom": "UGC Roxane",
+    "ville": "Versailles"
+  },
+  {
+    "id": "24",
+    "nom": "UGC Ciné Cité Villeneuve d'Ascq",
+    "ville": "Villeneuve D'Ascq"
+  }
+]
