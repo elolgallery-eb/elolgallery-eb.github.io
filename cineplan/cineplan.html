@@ -358,13 +358,13 @@ if (location.protocol === "file:") {
       // Sonde brève (2 s) de la liste des cinémas UGC
       const ctrl = new AbortController();
       setTimeout(() => ctrl.abort(), 2000);
-      const rep = await fetch("https://cineplan.elolgallery.workers.dev/api/ugc-cinemas", { signal: ctrl.signal });
+      const rep = await fetch("http://localhost:8000/api/ugc-cinemas", { signal: ctrl.signal });
       serveurVivant = rep.ok;
     } catch (e) {
       serveurVivant = false;
     }
     if (serveurVivant) {
-      location.replace("https://cineplan.elolgallery.workers.dev/");
+      location.replace("http://localhost:8000/");
     } else {
       document.getElementById("banniere-serveur").classList.remove("cache");
     }
