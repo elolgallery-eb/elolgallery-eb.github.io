@@ -48,9 +48,12 @@
             padding: 15px 30px;
             border-radius: 10px;
             display: flex;
-            gap: 30px;
+            flex-wrap: wrap;   /* sur mobile, les stats passent à la ligne */
+            justify-content: center;
+            gap: 15px 30px;
             font-size: 20px;
             font-weight: bold;
+            max-width: 95vw;
         }
         /* Valeurs chiffrées en jaune doré */
         .stat span {
