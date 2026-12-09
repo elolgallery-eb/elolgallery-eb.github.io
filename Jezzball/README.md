@@ -7,8 +7,11 @@ Jeu écrit en HTML, CSS et JavaScript pur (aucune dépendance).
 
 | Action | Contrôle |
 |---|---|
-| Tracer une ligne | **Clic gauche** sur le plateau |
-| Changer l'orientation (vertical ↔ horizontal) | **Clic droit** sur le plateau, **Espace** ou **Tab** |
+| Tracer une ligne | **Clic gauche** / **tap** sur le plateau |
+| Changer l'orientation (vertical ↔ horizontal) | **Clic droit** sur le plateau, **Espace**, **Tab** ou le **bouton** du bandeau (↔ / ↕) |
+
+> 💡 Sur mobile, utilisez le bouton doré du bandeau de statistiques pour changer
+> l'orientation (pas de clic droit sur tactile).
 
 Le curseur indique l'orientation actuelle du tracé :
 - `ew-resize` (↔) : ligne **horizontale**

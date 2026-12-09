@@ -35,10 +35,15 @@
             cursor: ns-resize;
         }
         /* Zone de jeu : fond clair avec bordure sombre de 5px (voir CANVAS_BORDER) */
+        /* max-width + height auto : le canvas se redimensionne sur les petits écrans */
+        /* touch-action : évite le zoom double-tap sur mobile */
         canvas {
             background-color: #ecf0f1;
             display: block;
             border: 5px solid #34495e;
+            max-width: calc(100vw - 40px);
+            height: auto;
+            touch-action: manipulation;
         }
         /* Bandeau d'interface au-dessus du jeu (stats + mode) */
         #ui {
@@ -293,12 +298,16 @@
         });
 
         // Clic gauche sur le canvas : calcule les coordonnées dans le repère du plateau
+        // (on soustrait la bordure CSS de 5px et on applique un facteur d'échelle,
+        // car le canvas peut être redimensionné par CSS sur les petits écrans)
         canvas.addEventListener('mousedown', (e) => {
             if (e.button !== 0) return; // On ne traite que le clic gauche ici
             if (!gameActive) return;
             const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left - CANVAS_BORDER;
-            const y = e.clientY - rect.top - CANVAS_BORDER;
+            // Facteur d'échelle : largeur interne / largeur affichée (bordures déduites)
+            const scale = WIDTH / (rect.width - 2 * CANVAS_BORDER);
+            const x = (e.clientX - rect.left - CANVAS_BORDER) * scale;
+            const y = (e.clientY - rect.top - CANVAS_BORDER) * scale;
 
 
             const line = createAutoLine(x, y);
