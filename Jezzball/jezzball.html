@@ -82,6 +82,18 @@
         button:hover {
             background: #c0392b;
         }
+        /* Bouton de bascule d'orientation dans le bandeau de stats */
+        #toggle-orient-btn {
+            margin-left: 20px;
+            margin-top: 0;
+            padding: 5px 15px;
+            font-size: 18px;
+            background: #f1c40f;
+            color: #2c3e50;
+        }
+        #toggle-orient-btn:hover {
+            background: #f39c12;
+        }
     </style>
 </head>
 <!-- onclick="window.focus()" : garantit que la page reçoit les touches clavier -->
@@ -95,8 +107,9 @@
         <div class="stat">Lignes : <span id="lines">0</span></div>
         <div class="stat">Vies : <span id="lives">3</span></div>
         <div class="stat">Objectif : <span id="goal">80</span>%</div>
-
-    </div>
+            <!-- Bouton de bascule d'orientation : alternatif au clic droit (indispensable sur mobile) -->
+            <button id="toggle-orient-btn" title="Changer l'orientation (clic droit / Espace)">↕ Vertical</button>
+        </div>
 
     <div id="game-container">
         <canvas id="gameCanvas"></canvas>
@@ -117,6 +130,7 @@
         const goalEl = document.getElementById('goal');       // objectif en %
         const messageEl = document.getElementById('message');  // overlay de fin de partie
         const msgTextEl = document.getElementById('msg-text'); // texte du message
+        const toggleOrientBtn = document.getElementById('toggle-orient-btn'); // bouton de bascule d'orientation
 
         // ===== Paramètres de jeu =====
         const WIDTH = 600;          // largeur du plateau (px)
@@ -259,15 +273,20 @@
 
         // ===== Interactions =====
 
+        // Bascule l'orientation du tracé et met à jour le curseur + le bouton
+        // (utilisé par le clavier, le clic droit et le bouton mobile)
+        function toggleOrientation() {
+            currentOrientation = currentOrientation === 'horizontal' ? 'vertical' : 'horizontal';
+            const container = document.getElementById('game-container');
+            container.className = currentOrientation;
+            // Le bouton affiche la NOUVELLE orientation après bascule
+            toggleOrientBtn.innerText = currentOrientation === 'horizontal' ? '↔ Horizontal' : '↕ Vertical';
+        }
+
         // Clic droit sur le canvas : bascule le mode de tracé
         canvas.addEventListener('contextmenu', (e) => {
             e.preventDefault(); // Empêche le menu contextuel du navigateur
-
-            currentOrientation = currentOrientation === 'horizontal' ? 'vertical' : 'horizontal';
-
-            // Mise à jour du curseur via la classe du conteneur
-            const container = document.getElementById('game-container');
-            container.className = currentOrientation;
+            toggleOrientation();
         });
 
         // Clic gauche sur le canvas : calcule les coordonnées dans le repère du plateau
@@ -286,15 +305,14 @@
             }
         });
 
+        // Bouton du bandeau : bascule le mode (alternative au clic droit sur mobile)
+        toggleOrientBtn.addEventListener('click', toggleOrientation);
+
         // Touche Espace (ou Tab) : bascule le mode de tracé
         window.addEventListener('keydown', (e) => {
             if (e.code === 'Space' || e.code === 'Tab') {
                 e.preventDefault(); // évite le défilement de page
-                currentOrientation = currentOrientation === 'horizontal' ? 'vertical' : 'horizontal';
-
-                // Mise à jour du curseur via la classe du conteneur
-                const container = document.getElementById('game-container');
-                container.className = currentOrientation;
+                toggleOrientation();
             }
         });
 
